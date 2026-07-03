@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Taskify – A premium productivity To-Do app with drag-and-drop, categories, priorities, voice input, and more." />
+  <meta name="keywords" content="todo, task manager, productivity, planner, taskify" />
+  <meta name="author" content="Taskify" />
+  <title>Taskify – Premium Task Manager</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== LOADING SCREEN ===== -->
+  <div id="loading-screen" aria-label="Loading application">
+    <div class="loader-content">
+      <div class="loader-logo">
+        <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="56" height="56" rx="16" fill="url(#logoGrad)"/>
+          <path d="M16 28L24 36L40 20" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="logoGrad" x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#6C63FF"/>
+              <stop offset="1" stop-color="#48D2A0"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <h1 class="loader-title">Taskify</h1>
+      <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+      <p class="loader-quote" id="loader-quote"></p>
+    </div>
+  </div>
+
+  <!-- ===== TOAST CONTAINER ===== -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ===== CONFIRM DIALOG ===== -->
+  <div id="confirm-overlay" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="confirm-box">
+      <div class="confirm-icon">🗑️</div>
+      <h2 id="confirm-title">Delete Task?</h2>
+      <p id="confirm-message">This action cannot be undone.</p>
+      <div class="confirm-actions">
+        <button id="confirm-cancel-btn" class="btn btn-ghost" aria-label="Cancel deletion">Cancel</button>
+        <button id="confirm-ok-btn" class="btn btn-danger" aria-label="Confirm deletion">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CALENDAR VIEW MODAL ===== -->
+  <div id="calendar-overlay" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cal-title">
+    <div class="confirm-box calendar-box">
+      <div class="modal-header">
+        <h2 id="cal-title">📅 Calendar View</h2>
+        <button id="close-calendar-btn" class="btn-icon" aria-label="Close calendar">✕</button>
+      </div>
+      <div id="calendar-root"></div>
+    </div>
+  </div>
+
+  <!-- ===== THEME COLOR PICKER MODAL ===== -->
+  <div id="theme-overlay" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="theme-title">
+    <div class="confirm-box theme-box">
+      <div class="modal-header">
+        <h2 id="theme-title">🎨 Theme Color</h2>
+        <button id="close-theme-btn" class="btn-icon" aria-label="Close theme picker">✕</button>
+      </div>
+      <div class="theme-swatches" id="theme-swatches"></div>
+      <label class="theme-custom-label">
+        Custom color
+        <input type="color" id="custom-color-input" value="#6C63FF" aria-label="Pick a custom theme color" />
+      </label>
+    </div>
+  </div>
+
+  <!-- ===== IMPORT / EXPORT MODAL ===== -->
+  <div id="io-overlay" class="confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="io-title">
+    <div class="confirm-box io-box">
+      <div class="modal-header">
+        <h2 id="io-title">📦 Import / Export</h2>
+        <button id="close-io-btn" class="btn-icon" aria-label="Close import/export">✕</button>
+      </div>
+      <div class="io-actions">
+        <button id="export-btn" class="btn btn-primary" aria-label="Export tasks as JSON">⬇ Export JSON</button>
+        <label class="btn btn-outline import-label" aria-label="Import tasks from JSON">
+          ⬆ Import JSON
+          <input type="file" id="import-file-input" accept=".json" hidden aria-label="Select JSON file" />
+        </label>
+      </div>
+      <p class="io-note">Export saves all your tasks as a <code>.json</code> file. Import will <strong>merge</strong> tasks from a previously exported file.</p>
+    </div>
+  </div>
+
+  <!-- ===== MAIN APP WRAPPER ===== -->
+  <div id="app" class="app hidden">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar navigation">
+      <div class="sidebar-header">
+        <div class="brand">
+          <svg width="36" height="36" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="56" height="56" rx="16" fill="url(#sideLogoGrad)"/>
+            <path d="M16 28L24 36L40 20" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="sideLogoGrad" x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#6C63FF"/>
+                <stop offset="1" stop-color="#48D2A0"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="brand-name">Taskify</span>
+        </div>
+        <button id="sidebar-close-btn" class="btn-icon sidebar-close" aria-label="Close sidebar">✕</button>
+      </div>
+
+      <!-- Stats Panel -->
+      <div class="stats-panel" aria-label="Task statistics">
+        <div class="stat-card" id="stat-total">
+          <span class="stat-num" id="total-count">0</span>
+          <span class="stat-label">Total</span>
+        </div>
+        <div class="stat-card" id="stat-completed">
+          <span class="stat-num" id="completed-count">0</span>
+          <span class="stat-label">Done</span>
+        </div>
+        <div class="stat-card" id="stat-pending">
+          <span class="stat-num" id="pending-count">0</span>
+          <span class="stat-label">Pending</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-section" aria-label="Completion progress">
+        <div class="progress-header">
+          <span>Progress</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-bar-wrap" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" id="progress-bar-aria">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <nav class="filter-nav" aria-label="Task filters">
+        <p class="nav-label">Filter</p>
+        <button class="filter-btn active" data-filter="all" id="filter-all" aria-pressed="true">
+          <span class="filter-icon">📋</span> All Tasks
+        </button>
+        <button class="filter-btn" data-filter="active" id="filter-active" aria-pressed="false">
+          <span class="filter-icon">⏳</span> Active
+        </button>
+        <button class="filter-btn" data-filter="completed" id="filter-completed" aria-pressed="false">
+          <span class="filter-icon">✅</span> Completed
+        </button>
+      </nav>
+
+      <!-- Categories -->
+      <div class="category-nav" aria-label="Task categories">
+        <div class="category-header-row">
+          <p class="nav-label">Categories</p>
+          <button id="add-category-btn" class="btn-icon small-btn" aria-label="Add new category" title="Add category">+</button>
+        </div>
+        <div id="category-list"></div>
+      </div>
+
+      <!-- Sidebar Actions -->
+      <div class="sidebar-actions">
+        <button id="open-calendar-btn" class="sidebar-action-btn" aria-label="Open calendar view">📅 Calendar</button>
+        <button id="open-io-btn" class="sidebar-action-btn" aria-label="Open import/export">📦 Import/Export</button>
+        <button id="open-theme-btn" class="sidebar-action-btn" aria-label="Open theme picker">🎨 Theme</button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content" id="main-content">
+
+      <!-- TOP BAR -->
+      <header class="topbar" aria-label="App header">
+        <div class="topbar-left">
+          <button id="hamburger-btn" class="btn-icon hamburger" aria-label="Toggle sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+          </button>
+          <h1 class="page-title">My Tasks</h1>
+        </div>
+        <div class="topbar-right">
+          <button id="voice-btn" class="btn-icon topbar-icon voice-btn" aria-label="Voice input" title="Voice input (hold to speak)">🎤</button>
+          <button id="theme-toggle-btn" class="btn-icon topbar-icon" aria-label="Toggle dark mode" title="Toggle dark/light mode">🌙</button>
+          <button id="clear-completed-btn" class="btn btn-ghost small-btn" aria-label="Clear all completed tasks">Clear Done</button>
+        </div>
+      </header>
+
+      <!-- SEARCH & ADD TASK -->
+      <section class="input-section" aria-label="Add task and search">
+        <!-- Search -->
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Search tasks…"
+            aria-label="Search tasks"
+            autocomplete="off"
+          />
+        </div>
+
+        <!-- Add Task Form -->
+        <form id="task-form" class="task-form" aria-label="Add new task form" novalidate>
+          <div class="form-row">
+            <input
+              type="text"
+              id="task-input"
+              class="task-input"
+              placeholder="Add a new task…"
+              aria-label="Task description"
+              maxlength="200"
+              autocomplete="off"
+            />
+            <button type="submit" id="add-task-btn" class="btn btn-primary add-btn" aria-label="Add task">
+              <span class="btn-plus">+</span>
+              <span>Add Task</span>
+            </button>
+          </div>
+
+          <!-- Expanded Fields -->
+          <div class="form-extras" id="form-extras">
+            <select id="task-category" class="form-select" aria-label="Task category">
+              <option value="General">📁 General</option>
+            </select>
+
+            <select id="task-priority" class="form-select" aria-label="Task priority">
+              <option value="medium">🟡 Medium</option>
+              <option value="high">🔴 High</option>
+              <option value="low">🟢 Low</option>
+            </select>
+
+            <input type="date" id="task-due" class="form-date" aria-label="Due date" />
+          </div>
+        </form>
+      </section>
+
+      <!-- SORT BAR -->
+      <div class="sort-bar" aria-label="Sort options">
+        <span class="sort-label">Sort by:</span>
+        <div class="sort-btns">
+          <button class="sort-btn active" data-sort="created" id="sort-created" aria-pressed="true">Date Added</button>
+          <button class="sort-btn" data-sort="priority" id="sort-priority" aria-pressed="false">Priority</button>
+          <button class="sort-btn" data-sort="due" id="sort-due" aria-pressed="false">Due Date</button>
+          <button class="sort-btn" data-sort="alpha" id="sort-alpha" aria-pressed="false">A → Z</button>
+        </div>
+      </div>
+
+      <!-- TASK LIST -->
+      <section class="task-list-section" aria-label="Task list">
+        <ul id="task-list" class="task-list" aria-label="Tasks" role="list"></ul>
+
+        <!-- EMPTY STATE -->
+        <div id="empty-state" class="empty-state hidden" aria-live="polite">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg width="160" height="160" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="100" cy="100" r="80" fill="var(--empty-bg)"/>
+              <rect x="60" y="70" width="80" height="10" rx="5" fill="var(--empty-line)"/>
+              <rect x="60" y="90" width="60" height="10" rx="5" fill="var(--empty-line)"/>
+              <rect x="60" y="110" width="70" height="10" rx="5" fill="var(--empty-line)"/>
+              <circle cx="50" cy="75" r="6" fill="var(--accent)"/>
+              <circle cx="50" cy="95" r="6" fill="var(--accent)"/>
+              <circle cx="50" cy="115" r="6" fill="var(--accent)"/>
+            </svg>
+          </div>
+          <h2 class="empty-title" id="empty-title">No tasks yet!</h2>
+          <p class="empty-sub" id="empty-sub">Add your first task above and start being productive 🚀</p>
+        </div>
+      </section>
+
+      <!-- MOTIVATIONAL QUOTE -->
+      <footer class="quote-footer" aria-label="Motivational quote">
+        <p class="quote-text" id="quote-text"></p>
+      </footer>
+    </main>
+  </div><!-- end #app -->
+
+  <script src="script.js"></script>
+</body>
+</html>
